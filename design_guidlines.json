@@ -1,0 +1,293 @@
+{
+  "build_now": "Choose the smallest useful set of features from the user's scope that delivers the fastest aha moment through a complete core workflow, honoring explicit user priorities.",
+  "app_meta": {
+    "name": "RasoiAI (Agentic Restaurant Ordering & Ops ERP)",
+    "app_type": "hybrid_fullstack",
+    "cuisine_focus": "Authentic Indian Cuisine (Paneer Butter Masala, Chicken Dum Biryani, Dal Makhani, Garlic Naan, Gulab Jamun)",
+    "locale": "en-IN",
+    "currency": "INR",
+    "currency_symbol": "₹",
+    "gst_rate": 0.05,
+    "user_location_context": "India (Asia), Desktop default with responsive mobile viewports"
+  },
+  "work_understanding": {
+    "primary_actors": [
+      {
+        "role": "Restaurant Customer / Diner",
+        "context": "Ordering lunch/dinner for self or family, or asking conversational dietary questions (e.g. 'Show me mild vegetarian paneer dishes under ₹350 that pair well with butter roti').",
+        "triggers": "Meal hunger trigger, craving Indian delicacies, or needing instant intelligent answers about ingredients, spice levels, allergens, and order status.",
+        "key_decisions": "What to order, portion sizes, spice customization, confirming bill total with 5% GST, and tracking preparation through delivery.",
+        "success_outcome": "Order confirmed in <90 seconds with exact items, live order ID generated, and transparent visual status tracker."
+      },
+      {
+        "role": "Restaurant Manager / Kitchen Operator",
+        "context": "Managing high-velocity kitchen queue, verifying incoming orders (both manual web cart and AI agent placed orders), toggling dish 86 (sold out) states, and auditing agent tool logs.",
+        "triggers": "New order alert chime, kitchen rush hour, ingredient stockouts, end-of-day sales reconciliation, or anomalous AI conversation check.",
+        "key_decisions": "Accept/Advance order status (Received -> Preparing -> Out for Delivery -> Delivered), mark dish in/out of stock, update prices, inspect agent tool parameters.",
+        "success_outcome": "Zero missed orders, accurate kitchen throughput, instant menu availability toggles preventing customer disappointment, and 100% auditability of agent executions."
+      }
+    ],
+    "workload_assumptions": "Assumed 120-250 orders/day during peak lunch/dinner windows, with average cart size of 2-4 items, 35% customer queries handled end-to-end via AI assistant with automatic cart synchronization.",
+    "core_handoffs": "Customer / AI Assistant -> Checkout Confirmation -> Kitchen Order Queue (Admin) -> Status Updates streamed back to Customer Live Tracking."
+  },
+  "research_and_patterns": {
+    "summary": "Researched modern food-ordering UX (Swiggy, Zomato, Sweetgreen) and agentic commerce patterns (Google Cloud BidiProcessOrder, generative UI with structured tool execution tags). Found that traditional chatbots force users into rigid text replies, while state-of-the-art agentic ordering synchronizes natural language chat with visual dish cards and cart state in real-time.",
+    "key_patterns_adopted": [
+      {
+        "pattern": "Dual-Mode Generative Cart Synchronization",
+        "adaptation": "Actions taken in AI chat (e.g. agent executing 'add_to_cart') immediately mutate the global cart drawer and badge count; conversely, manual clicks in the menu grid update the agent's working context."
+      },
+      {
+        "pattern": "Indian Food Regulatory Signifiers (Green/Brown Dots)",
+        "adaptation": "Mandatory square symbol with green circle for Pure Veg dishes and brown/red triangle/circle for Non-Veg dishes, placed prominently on dish cards, modals, and cart line items."
+      },
+      {
+        "pattern": "Agent Tool Execution Visibility",
+        "adaptation": "Chat bubbles show collapsible execution pills ('Searching Menu RAG...', 'Checking Availability...', 'Item Added to Cart') providing confidence and explainability without overwhelming the conversational flow."
+      },
+      {
+        "pattern": "Live Milestone Order Stepper",
+        "adaptation": "A 4-stage horizontal tracker (Order Confirmed -> In Kitchen / Tandoor -> Out for Delivery -> Delivered) with ETA countdown and order item summary."
+      }
+    ]
+  },
+  "workspace_and_navigation": {
+    "navigation_structure": {
+      "chosen_structure": "Dual-Workspace Architecture with Contextual Switching",
+      "customer_view": "Sticky top brand header with Menu Navigation, Search bar, AI Assistant Toggle pill, Cart Drawer trigger, and Order History icon.",
+      "admin_view": "Vertical collapsible sidebar (240px desktop, overlay sheet on mobile) containing Overview/Stats, Live Orders Queue, Menu & Dish Availability, Categories, Sales Analytics, and Agent Tool Logs.",
+      "tradeoff_analysis": "Evaluated a unified single horizontal bar vs dedicated dual workspaces. A single bar cluttered customer ordering with dense ERP actions; separating customer e-commerce from the dark-contrast ops sidebar allows operators high information density while preserving an appetizing, distraction-free consumer experience."
+    },
+    "workspace_opening": "Customer lands on Appetizing Hero + Category Pill Filter Bar + Dynamic Dish Grid with persistent AI assistant dock; Admin lands on Real-time KPI Stats + Urgent Pending Orders table."
+  },
+  "views_and_workflows": {
+    "customer_views": [
+      {
+        "id": "customer_homepage_menu",
+        "title": "Restaurant Homepage & Interactive Menu",
+        "actor": "Diner / Customer",
+        "intent": "Browse Indian menu, filter by category (Starters, Main Course, Biryani & Rice, Breads & Tandoor, Desserts, Beverages), toggle Veg-only, search dishes, and add items to cart.",
+        "key_elements": [
+          "Hero section with editable restaurant name placeholder ('Royal Awadh Rasoi'), badge for 100% Halal / Fresh Ingredients, and quick 'Ask AI Waiter' prompt bar.",
+          "Sticky category filter pill bar with active highlight and Veg-only quick switch.",
+          "Menu grid: 3 columns (desktop), 2 columns (tablet), 1 column (mobile). Each dish card displays Veg/Non-Veg icon, dish photo, name, spice level badge (Mild, Medium, Hot), price in INR (e.g. ₹320), calorie/portion info, description, and direct 'Add +' or quantity stepper button.",
+          "Clicking dish card opens Dish Detail Modal with rich description, ingredients list, spice meter, allergen warning, and special cooking notes input."
+        ],
+        "actions": ["Filter by category", "Search menu", "Add to Cart", "Open Dish Modal", "Launch AI Assistant", "Open Cart Drawer"],
+        "empty_state": "No dishes found matching search term. Shows clear button and popular dish chips (e.g. 'Paneer Butter Masala', 'Chicken Biryani')."
+      },
+      {
+        "id": "customer_ai_assistant",
+        "title": "Agentic AI Restaurant Assistant Panel",
+        "actor": "Diner needing smart recommendations or quick ordering",
+        "intent": "Converse naturally with AI; ask questions like 'What is your best mild curry for 2 people?', 'Make me a combo under ₹600', or 'Track order #ORD-104'.",
+        "key_elements": [
+          "Slide-over panel on desktop right side (420px width) or full-screen bottom sheet on mobile.",
+          "Conversation stream with avatar, message timestamps, and tool execution status chips (e.g. 'search_menu(query=paneer)', 'add_to_cart(dish_id=4, qty=2)').",
+          "Rich inline response widgets: interactive mini dish cards with price and one-click '+ Add to Order' button, plus quick reply chips ('Vegetarian only', 'Chef Specials', 'Spicy Biryani', 'View Cart').",
+          "Audio input button placeholder, clear chat action, and live indicator showing Agent is listening/thinking."
+        ],
+        "actions": ["Send text message", "Click quick prompt chip", "Add item from inline card", "View synchronized cart", "Minimize assistant"],
+        "error_state": "Graceful fallback if AI query fails: 'I could not fetch that recommendation right now. You can browse our popular Biryani & Curries directly below!'"
+      },
+      {
+        "id": "customer_cart_drawer",
+        "title": "Shopping Cart & 5% GST Bill Breakdown",
+        "actor": "Diner ready to review and checkout",
+        "intent": "Review selected dishes, adjust quantities, add cooking instructions, see GST calculation, and proceed to checkout.",
+        "key_elements": [
+          "Side drawer (400px width on desktop, 100vw on mobile) with backdrop.",
+          "Itemized dish list: Veg/Non-veg mark, name, unit price, quantity increment/decrement/delete, and item subtotal.",
+          "Delivery / Table Number selector with customer name and contact phone.",
+          "Bill Summary: Item Subtotal (₹), 5% GST calculated automatically, Packaging Fee (₹25), and Grand Total in bold INR.",
+          "Primary CTA button: 'Proceed to Place Order (₹XXX)' with active pulse state."
+        ],
+        "actions": ["Modify item qty", "Remove item", "Add special instructions", "Place Order", "Close Drawer"],
+        "empty_state": "Your thali is empty! Browse delicious starters and curries to start your feast."
+      },
+      {
+        "id": "customer_order_confirmation_tracking",
+        "title": "Order Confirmation & Live Tracking Timeline",
+        "actor": "Customer awaiting food delivery or pickup",
+        "intent": "Verify order receipt, view unique Order ID (e.g. #ORD-8291), estimated delivery time (30-40 mins), and track kitchen preparation progress.",
+        "key_elements": [
+          "Success celebration banner with animated checkmark and generated Order ID.",
+          "4-Stage Live Milestone Stepper: 1. Order Placed -> 2. Kitchen Preparing -> 3. Out for Delivery -> 4. Order Delivered.",
+          "Real-time status chip with matching semantic colors (Received: Info Blue, Preparing: Warning Amber, Out for Delivery: Teal, Delivered: Success Green).",
+          "Detailed order summary: delivery address/table, phone, item list with GST breakdown, and 'Ask AI about this order' shortcut button."
+        ],
+        "actions": ["Track order in real-time", "Ask AI Assistant for ETA", "Download / View Receipt", "Start New Order"]
+      },
+      {
+        "id": "customer_order_history",
+        "title": "Order History & Reorder",
+        "actor": "Returning Diner",
+        "intent": "View past orders, track active ongoing orders, and 1-click reorder favorite meals.",
+        "key_elements": [
+          "List of past orders with date, item count, total paid (INR), status badge, and 'Reorder Items' button.",
+          "Active order notification banner at the top if an order is currently in 'Preparing' or 'Out for Delivery'."
+        ],
+        "actions": ["View past order details", "Reorder all items", "Track active order"]
+      }
+    ],
+    "admin_views": [
+      {
+        "id": "admin_overview_stats",
+        "title": "Admin Dashboard & Real-Time Kitchen KPIs",
+        "actor": "Restaurant Owner / Shift Supervisor",
+        "intent": "Get instantaneous pulse of daily revenue, total orders, active kitchen queue, and AI agent performance.",
+        "key_elements": [
+          "Top KPI Grid: Today's Revenue (₹ formatted), Total Orders, Pending Orders in Kitchen, and AI Assistant Orders Share (%).",
+          "Recent Urgent Orders Queue: Table with Order ID, customer, order source badge ('AI Agent' vs 'Web Direct'), items summary, total (₹), elapsed time, and quick status dropdown.",
+          "Hourly Sales Trend chart (Recharts) with lunch and dinner peak volume curves."
+        ],
+        "actions": ["Filter by date range", "Quick accept pending orders", "Export CSV summary"]
+      },
+      {
+        "id": "admin_order_management",
+        "title": "Live Order Management & Kitchen Workflow",
+        "actor": "Kitchen Order Operator / Cashier",
+        "intent": "Manage order lifecycle from newly received to fulfilled, with live sound/visual alert for new orders.",
+        "key_elements": [
+          "Filterable order status tabs: All, Received, Preparing, Out for Delivery, Delivered, Cancelled.",
+          "Detailed order row: Order ID, Timestamp, Customer Info, Source (AI / Manual), Items badge with special cooking instructions (e.g. 'Make it less spicy'), Bill Total, and 1-click Status Advance button.",
+          "Expandable row drawer showing full breakdown including 5% GST, tax invoice details, and tool execution trace if placed by AI agent."
+        ],
+        "actions": ["Advance status", "Cancel with reason", "Print KOT (Kitchen Order Ticket)", "Filter by order source"]
+      },
+      {
+        "id": "admin_menu_management",
+        "title": "Menu Management & Dish 86 (Stockout) Toggle",
+        "actor": "Head Chef / Restaurant Manager",
+        "intent": "Add new dishes, update prices, change descriptions, upload image URLs, and instantly toggle dish availability (In Stock / Sold Out).",
+        "key_elements": [
+          "Searchable menu table with image thumbnail, dish name, category pill, dietary badge (Veg/Non-Veg), spice level, price (₹), and instant Switch toggle for 'Available / Sold Out'.",
+          "Add Dish / Edit Dish Modal: Name, category select, price in INR, GST applicability, dietary type, spice rating, description, and high-res image URL input.",
+          "Category Management Tab: Add, rename, or reorder categories."
+        ],
+        "actions": ["Toggle dish availability (instant sync with AI RAG)", "Create new dish", "Edit dish details", "Delete dish", "Manage categories"]
+      },
+      {
+        "id": "admin_sales_reports",
+        "title": "Sales Analytics & Category Performance",
+        "actor": "Restaurant General Manager",
+        "intent": "Analyze top-selling Indian dishes (Biryani vs Curries), revenue breakdown, average order value (AOV), and customer ordering trends.",
+        "key_elements": [
+          "Revenue over time bar/area chart with 5% GST separation.",
+          "Top 5 Selling Dishes leaderboard (e.g. Chicken Dum Biryani: 142 orders, Butter Naan: 210 orders).",
+          "Category distribution donut chart showing revenue split between Main Course, Biryani, Starters, and Breads."
+        ],
+        "actions": ["Change time range (Today, 7 Days, 30 Days)", "Filter by category", "Download Sales Report"]
+      },
+      {
+        "id": "admin_agent_tool_logs",
+        "title": "Agent Tool Execution Audit Trail",
+        "actor": "Ops Lead / Technical Administrator",
+        "intent": "Inspect agentic AI decisions, tools invoked by the LLM (e.g. `search_menu_rag`, `get_dish_details`, `check_availability`, `add_to_cart`, `calculate_bill_with_gst`), response latencies, and success rates.",
+        "key_elements": [
+          "Real-time log table: Timestamp, Session/Customer ID, Tool Name, Input Arguments (JSON snippet), Output Result, Latency (ms), and Execution Status (Success / Error).",
+          "Filter by tool name and status (Success / Failed).",
+          "Inspect dialog modal showing full prompt context and retrieved RAG context for that tool call."
+        ],
+        "actions": ["Filter by tool name", "Inspect JSON payload", "Export logs", "Test agent sandbox prompt"]
+      }
+    ]
+  },
+  "visual_system": {
+    "direction_choice": {
+      "chosen_direction": "Warm Saffron & Heritage Charcoal (Direction 1)",
+      "rationale": "Indian gastronomy centers around warmth, turmeric, saffron, and aromatic spices. An earthy warm palette paired with crisp white card surfaces and deep charcoal typography evokes culinary authenticity and appetite appeal, while providing sharp high-contrast clarity for dense kitchen operations and text scanning.",
+      "alternative_direction_considered": "Clinical Monochrome Slate with Neon Accent (rejected because it felt sterile and cold for food ordering, stripping away the welcoming cultural warmth of an Indian dining house)."
+    },
+    "typography": {
+      "font_family": "Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      "font_rationale": "Warm, geometric, contemporary sans with humanist details that render Indian dish names with pristine clarity and natural friendliness. Ships standard tabular figures for currency alignment.",
+      "code_font_family": "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      "weights": {
+        "regular": 400,
+        "medium": 500,
+        "semibold": 600,
+        "bold": 700
+      },
+      "scale": {
+        "caption": "11px (0.6875rem), line-height: 14px",
+        "body_sm": "13px (0.8125rem), line-height: 18px",
+        "body_base": "15px (0.9375rem), line-height: 22px",
+        "subheading": "18px (1.125rem), line-height: 24px, font-weight: 600",
+        "heading_md": "22px (1.375rem), line-height: 28px, font-weight: 600, letter-spacing: -0.01em",
+        "heading_lg": "28px (1.75rem), line-height: 34px, font-weight: 700, letter-spacing: -0.015em",
+        "hero_display": "38px (2.375rem), line-height: 44px, font-weight: 700, letter-spacing: -0.02em"
+      },
+      "tabular_figures_rule": "All prices (₹), quantities, order IDs, and table numbers use font-variant-numeric: tabular-nums and right-align in comparative data tables."
+    },
+    "color_palette_oklch": {
+      "canvas_bg": "oklch(0.985 0.006 75.0)",
+      "surface_card": "oklch(1.0 0.0 0.0)",
+      "surface_raised": "oklch(0.970 0.008 75.0)",
+      "surface_subtle": "oklch(0.940 0.012 75.0)",
+      "text_primary": "oklch(0.220 0.020 60.0)",
+      "text_secondary": "oklch(0.460 0.025 60.0)",
+      "text_tertiary": "oklch(0.620 0.020 60.0)",
+      "primary_saffron": "oklch(0.550 0.140 45.0)",
+      "primary_saffron_hover": "oklch(0.490 0.140 43.0)",
+      "primary_saffron_contrast": "oklch(0.990 0.0 0.0)",
+      "accent_teal": "oklch(0.520 0.080 195.0)",
+      "border_subtle": "oklch(0.890 0.012 75.0)",
+      "border_strong": "oklch(0.760 0.018 70.0)",
+      "veg_indicator": "oklch(0.540 0.140 142.0)",
+      "nonveg_indicator": "oklch(0.500 0.160 28.0)",
+      "status_success": "oklch(0.520 0.130 142.0)",
+      "status_warning": "oklch(0.650 0.120 72.0)",
+      "status_error": "oklch(0.500 0.160 28.0)",
+      "status_info": "oklch(0.520 0.090 235.0)",
+      "admin_sidebar_bg": "oklch(0.180 0.015 60.0)",
+      "admin_sidebar_text": "oklch(0.940 0.008 75.0)",
+      "admin_sidebar_muted": "oklch(0.700 0.015 60.0)",
+      "agent_badge_bg": "oklch(0.930 0.025 195.0)",
+      "agent_badge_text": "oklch(0.350 0.050 195.0)"
+    },
+    "contrast_verification": {
+      "text_primary_on_canvas": "16.62:1 (exceeds WCAG AAA 7.0:1)",
+      "text_secondary_on_canvas": "6.87:1 (exceeds WCAG AA 4.5:1)",
+      "white_on_primary_saffron": "4.99:1 (exceeds WCAG AA 4.5:1)",
+      "veg_indicator_on_white": "4.78:1 (exceeds WCAG AA 4.5:1)",
+      "nonveg_indicator_on_white": "6.51:1 (exceeds WCAG AA 4.5:1)",
+      "admin_text_on_sidebar_bg": "15.79:1 (exceeds WCAG AAA 7.0:1)",
+      "agent_badge_text_on_badge_bg": "8.85:1 (exceeds WCAG AAA 7.0:1)"
+    },
+    "spacing_and_radius": {
+      "base_unit": "4px",
+      "scale": {
+        "xs": "4px",
+        "sm": "8px",
+        "md": "16px",
+        "lg": "24px",
+        "xl": "32px",
+        "2xl": "48px"
+      },
+      "border_radius": {
+        "sm": "6px",
+        "md": "10px",
+        "lg": "16px",
+        "full": "9999px"
+      },
+      "shadows": {
+        "card": "0 1px 3px rgba(33, 24, 17, 0.04), 0 4px 12px rgba(33, 24, 17, 0.03)",
+        "card_hover": "0 4px 12px rgba(33, 24, 17, 0.08), 0 12px 24px rgba(33, 24, 17, 0.06)",
+        "drawer": "-4px 0 24px rgba(33, 24, 17, 0.12)",
+        "modal": "0 20px 48px -12px rgba(33, 24, 17, 0.22)"
+      }
+    }
+  },
+  "interactions_and_motion": {
+    "chat_streaming": "Streaming text renders letter-by-letter with subtle typing cursor pulse; tool status pills animate smoothly in from top with ease-out transition (150ms).",
+    "cart_stepper": "Adding an item switches button into a quantity stepper (+ / -) with instant micro-bounce on count change.",
+    "drawer_and_modal": "Slide-in with 220ms ease-out; backdrop blurs with opacity 0 to 0.4.",
+    "reduced_motion": "All transitions fall back to instant 0ms opacity fade when prefers-reduced-motion: reduce is detected."
+  },
+  "responsive_adaptation": {
+    "desktop": "1280px+ wide: Menu grid 3-4 columns, sticky top bar, right-docked expandable AI assistant, side cart drawer, full multi-column admin table.",
+    "tablet": "768px - 1024px: 2-column menu grid, collapsible admin sidebar into icon rail, floating AI assistant button opening modal.",
+    "mobile": "375px - 640px: Single column dish list, sticky bottom checkout bar with item count and subtotal, full-screen AI chat drawer with quick suggestion chips, swipe-to-dismiss cart sheet."
+  }
+}

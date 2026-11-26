@@ -1,0 +1,24 @@
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    volumes: [mongo_data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try{rs.status().ok}catch(e){rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo:27017'}]}).ok}"]
+      interval: 5s
+      retries: 20
+  backend:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      MONGO_URL: mongodb://mongo:27017/?replicaSet=rs0&directConnection=true
+    depends_on:
+      mongo: { condition: service_healthy }
+  frontend:
+    build:
+      context: ./frontend
+      args: { REACT_APP_BACKEND_URL: "http://localhost:8080" }
+    ports: ["8080:80"]
+    depends_on: [backend]
+volumes:
+  mongo_data:

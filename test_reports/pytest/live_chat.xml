@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="3" skipped="0" tests="6" time="87.573" timestamp="2026-11-16T12:10:32.897103+00:00" hostname="agent-env-9b899fbb-b085-40b8-b391-bbb51ead0c83"><testcase classname="test_live_chat.TestChat" name="test_1_dairy_fact" time="14.238" /><testcase classname="test_live_chat.TestChat" name="test_3_add_naan" time="13.709" /><testcase classname="test_live_chat.TestChat" name="test_4_show_cart" time="14.008" /><testcase classname="test_live_chat.TestChat" name="test_5_place_requires_confirmation" time="13.389"><failure message="AssertionError: []&#10;assert 'order_confirmation' in []">test_live_chat.py:63: in test_5_place_requires_confirmation
+    assert "order_confirmation" in r["blocks"], r["blocks"]
+E   AssertionError: []
+E   assert 'order_confirmation' in []</failure></testcase><testcase classname="test_live_chat.TestChat" name="test_6_confirm_places" time="16.154"><failure message="AssertionError: []&#10;assert (0 == 1)&#10; +  where 0 = len([])">test_live_chat.py:70: in test_6_confirm_places
+    assert len(orders) == 1 and orders[0]["source"] == "agent", orders
+E   AssertionError: []
+E   assert (0 == 1)
+E    +  where 0 = len([])</failure></testcase><testcase classname="test_live_chat.TestChat" name="test_7_no_other_users_data" time="15.977"><failure message="KeyError: 'order'">test_live_chat.py:77: in test_7_no_other_users_data
+    mine = c["state"]["order"]
+           ^^^^^^^^^^^^^^^^^^^
+E   KeyError: 'order'</failure></testcase></testsuite></testsuites>

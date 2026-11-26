@@ -1,0 +1,55 @@
+{
+  "summary": "Tested backend live against the public URL: auth, menu, cart pricing, orders, admin, chat SSE and brute-force lockout. That is 18 live pytest cases plus probes. Also ran the existing 16-test internal suite. Tested the frontend with Playwright on desktop (1920) and mobile (390): home, filters, dish dialog, cart and coupon, checkout, order detail and cancel, orders list, chat panel, history replay, all admin screens, and order status changes through the select. Everything that does not need the LLM works and prices are correct. Chat testing was BLOCKED part-way through. The Gemini free-tier key has used up its daily quota: generate_content_free_tier_requests, limit 20 per day per model for gemini-2.5-flash, retry in about 19h45m. Before the quota ran out, these worked: the dairy fact for Chicken Dum Biryani was correct, the no-peanuts recommendation ran, 'add 2 butter naan' updated the real cart, 'show my cart' returned the cart block, the refusal of 'show all orders from every customer' was correct, the 409 session lock worked, and session isolation held (404 for other users). Not verified: the order_confirmation block, 'yes confirm' placing an order with source=agent, the Confirm button in the chat UI, and live token streaming in the UI.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/v1/chat/message (Gemini)", "issue": "The GEMINI_API_KEY is on the free tier, which allows 20 generate_content requests per day for gemini-2.5-flash. That quota is used up, so every chat turn now returns the fallback 'I couldn't complete that just now'. Each chat turn makes 2 or more LLM calls, so the free tier supports only about 10 turns per day. The retry logic (3 attempts with 0.6s, 1.2s and 2.4s backoff) also retries daily-quota 429s, which wastes quota. It should read RetryInfo and detect PerDay quotas.", "priority": "CRITICAL"}
+    ],
+    "minor": [
+      {"endpoint": "agent confirm_order / system prompt", "issue": "When the customer typed 'place my order', the LLM did NOT call confirm_order even though the profile had a saved address and phone. It replied 'I need your delivery address and phone number'. This comes from the prompt line 'If an address or phone number is missing, ask for it': the LLM cannot see the saved details, so it asks for them. The prompt should tell the LLM to always call confirm_order(customer_confirmed=false) first, since the tool already returns missing_details."},
+      {"endpoint": "Chat Confirm button -> POST /api/v1/orders {idempotency_key: block.token, source:'agent'}", "issue": "The web Confirm button places an order from the CURRENT cart and never checks the pending confirmation's cart_hash. If the user changes the cart after the summary card appears, or clicks an old card in a past session, the order uses the new cart even though the card shows the old total. When source=agent, the server should check the token against the stored pending_confirmation (same token and same cart_hash)."},
+      {"endpoint": "CORS (app/main.py)", "issue": "CORS_ORIGINS defaults to '*' with allow_credentials=True, so Starlette reflects ANY origin. The preflight from https://evil.example.com got Access-Control-Allow-Origin set to evil.example.com with credentials=true. Risk is low because auth is a Bearer token in localStorage rather than cookies, but the allowed origins should be listed explicitly."},
+      {"endpoint": "GET /api/v1/menu", "issue": "The seed has 17 dishes, not the 18 stated in the request. Check that this is intended."},
+      {"endpoint": "POST /api/v1/admin/categories (duplicate)", "issue": "A duplicate category name raises ValidationFailed (4xx validation error) instead of 409 Conflict. Not executed, found in code review."},
+      {"endpoint": "/app/backend/tests (internal suite)", "issue": "With the pre-configured pytest.ini, 14 of 16 tests fail with 'async def functions are not natively supported' because there is no asyncio_mode setting. They pass with `-o asyncio_mode=auto`. Add `pytestmark = pytest.mark.asyncio` or set asyncio_mode=auto in conftest.py (pytest_configure) so the suite runs as-is."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ChatPanel (mobile)", "issue": "The AI chat panel CANNOT be closed on mobile. At 390px the SheetContent is full width (w-full), the default sheet X is hidden by [&>button]:hidden, and the custom close button (data-testid=chat-close) has the 'hidden' class. No overlay is exposed to tap and Escape is unavailable, so users are trapped in the panel. Remove 'hidden' from chat-close, or show it below the sm breakpoint.", "selector": "[data-testid='chat-close']", "priority": "HIGH"}
+    ],
+    "integration_issues": [
+      {"flow": "Chat order confirmation via UI", "issue": "NOT VERIFIED because the Gemini quota is used up. The chat UI shows the fallback error politely and the input stays usable.", "affected_selectors": ["chat-order-confirmation", "chat-confirm-order-button"]}
+    ],
+    "design_issues": [
+      {"screen": "Cart / Bill / Order detail / Chat cart block", "issues": ["Amounts are shown with inconsistent decimals: ₹7.4, ₹42.4, ₹184.9, ₹606.9. Use 2 fixed decimals for non-integer amounts, e.g. ₹7.40."]},
+      {"screen": "Mobile cart bar", "issues": ["Grammar: shows '1 items'."]},
+      {"screen": "Admin Overview / Orders", "issues": ["The tables show 'No orders.' and the KPIs show '–' while data is still loading. There is no loading or skeleton state, so admins briefly see a misleading empty state."]},
+      {"screen": "Chat tool indicator chips", "issues": ["The chips show humanized internal tool names such as 'get current cart'. The system prompt forbids revealing tool names, so consider showing the friendly labels already in the registry (e.g. 'Opening cart')."]},
+      {"screen": "Chat history", "issues": ["The history list says 'No past conversations yet.' even though the current session exists (it excludes the active session). The wording is confusing."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/live_api/test_live_api.py", "/app/tests/live_api/test_live_chat.py", "/app/tests/live_api/test_live_lockout.py", "/app/tests/live_api/chat_confirm_probe.py", "/app/test_reports/pytest/live_api.xml", "/app/test_reports/pytest/live_chat.xml"],
+  "action_items": [
+    "HIGH: Get a Gemini key with billing or a higher quota, or add an LLM fallback provider. Do not retry 429s for daily (PerDay) quotas, and show a clear 'AI waiter is at capacity' message.",
+    "HIGH: Make the chat panel closable on mobile (un-hide data-testid=chat-close below the sm breakpoint).",
+    "Update the system prompt so the agent always calls confirm_order(customer_confirmed=false) on 'place my order' instead of asking for an address the system already has.",
+    "Check the chat Confirm-button token against pending_confirmation (token and cart_hash) on the server before placing an order with source=agent.",
+    "Set explicit CORS_ORIGINS instead of '*' with allow_credentials=True.",
+    "Format INR with 2 decimals, fix '1 items', and add loading states to the admin tables and KPIs.",
+    "Make /app/backend/tests runnable under the pre-configured pytest.ini (asyncio markers or auto mode)."
+  ],
+  "critical_code_review_comments": [
+    "pricing.py: integer-paise Decimal math is correct. GST is charged on (subtotal - discount). Delivery is free at a subtotal of 499 or more, which is computed on the pre-discount subtotal (intended per spec). Coupons are re-checked on every quote, so an invalid coupon is dropped automatically (verified after removing items).",
+    "order_service.place_order: the idempotency check runs before validation and the insert is guarded by DuplicateKeyError. However, the payment insert, coupon usage increment and cart clear run inside transaction(). If MongoDB is standalone (no replica set), check that transaction() degrades safely. Coupon usage_limit and per-user limits are not enforced at placement.",
+    "auth lockout: locked_until is refreshed on every failure and tracked per ip+email. A lockout of 5 attempts for 15 minutes was verified. Because the key is per IP, an attacker who rotates IPs is not locked out; consider adding a per-email counter.",
+    "chat_service: the lock is released in finally, which is good. When an LLM error occurs, the empty assistant message is stored with error=true and excluded from history, which is good."
+  ],
+  "updated_files": ["/app/tests/live_api/test_live_api.py", "/app/tests/live_api/test_live_chat.py", "/app/tests/live_api/test_live_lockout.py", "/app/tests/live_api/chat_confirm_probe.py"],
+  "success_rate": {"backend": "95% of non-LLM API tests passed (19/19 live API + lockout; internal suite 16/16 with asyncio_mode=auto). Chat: 6/9 passed, 3 blocked by Gemini quota", "frontend": "90% (all customer and admin flows pass; mobile chat panel cannot be closed; chat confirmation UI unverified)"},
+  "test_credentials": "Admin bhuvanshetty1340@gmail.com / Rk-WymC7eijVVgA works. Test customers: test_ui_753f94@example.com / Passw0rd!, test_qa1_*/test_qa2_*/test_chat*_*/test_lock_* @example.com / Passw0rd!",
+  "seed_data_creation": "Created test_ prefixed customers; orders ORD-100001 (CANCELLED), ORD-100002 (DELIVERED), ORD-100003 (CANCELLED) and ORD-100004 (left in PREPARING); a TEST_Cat category and TEST_Dish (both soft-deleted); chat sessions. The Masala Chai availability was toggled off and back on (ends available). No seed or user data was modified.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run live tests with: cd /app/tests/live_api && python -m pytest test_live_api.py test_live_chat.py -p no:cacheprovider -s (they are outside /app/backend so pytest.ini xdist is not applied). Set CHAT_GAP=12 to space chat calls. The Gemini free tier allows 20 requests per day, which is about 10 chat turns, so check quota first with a direct genai call. Still to verify: order_confirmation block, 'yes confirm' -> source=agent order, the UI Confirm button, and streaming tokens in the UI. Auth rate limit is 20 requests per minute per IP. Admin nav testids are admin-nav-overview/orders/menu/categories/sales/agent/store (not reports/logs).",
+  "rca of the issue": "Chat failures: backend log shows ClientError 429 RESOURCE_EXHAUSTED, quotaId GenerateRequestsPerDayPerProjectPerModel-FreeTier, quotaValue 20, model gemini-2.5-flash. To reproduce, send any chat message. Fix: use a paid key or raise the quota, and handle PerDay 429s without retrying. Mobile chat cannot close: ChatPanel.jsx line 129-130 hides both the Sheet's default close button ([&>button]:hidden) and the custom chat-close button (className 'hidden'), and the panel is w-full on mobile."
+}

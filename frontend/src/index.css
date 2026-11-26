@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    :root {
+        --background: 36 45% 97%;
+        --foreground: 28 28% 13%;
+        --card: 0 0% 100%;
+        --card-foreground: 28 28% 13%;
+        --popover: 0 0% 100%;
+        --popover-foreground: 28 28% 13%;
+        --primary: 22 72% 40%;
+        --primary-foreground: 0 0% 100%;
+        --secondary: 36 30% 92%;
+        --secondary-foreground: 28 28% 13%;
+        --muted: 36 30% 93%;
+        --muted-foreground: 28 14% 38%;
+        --accent: 186 45% 32%;
+        --accent-foreground: 0 0% 100%;
+        --destructive: 6 62% 42%;
+        --destructive-foreground: 0 0% 100%;
+        --border: 34 22% 86%;
+        --input: 34 22% 82%;
+        --ring: 22 72% 40%;
+        --veg: 130 50% 34%;
+        --nonveg: 6 62% 42%;
+        --sidebar: 26 18% 11%;
+        --chart-1: 22 72% 45%;
+        --chart-2: 186 45% 36%;
+        --chart-3: 42 80% 52%;
+        --chart-4: 130 40% 40%;
+        --chart-5: 6 55% 50%;
+        --radius: 0.75rem;
+    }
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+    body {
+        @apply bg-background text-foreground antialiased;
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    ::selection {
+        background: hsl(var(--primary) / 0.18);
+    }
+}
+
+@layer components {
+    .font-display {
+        font-family: "Fraunces", Georgia, serif;
+        letter-spacing: -0.02em;
+    }
+    .tabular {
+        font-variant-numeric: tabular-nums;
+    }
+    .card-lift {
+        transition: transform 220ms ease-out, box-shadow 220ms ease-out;
+        box-shadow: 0 1px 3px rgba(33, 24, 17, 0.04), 0 4px 12px rgba(33, 24, 17, 0.03);
+    }
+    .card-lift:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 4px 12px rgba(33, 24, 17, 0.08), 0 12px 24px rgba(33, 24, 17, 0.06);
+    }
+    .grain {
+        background-image: radial-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px);
+        background-size: 4px 4px;
+    }
+    .fade-up {
+        animation: fadeUp 420ms ease-out both;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        scrollbar-width: none;
+    }
+    .typing-caret::after {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 1em;
+        margin-left: 2px;
+        vertical-align: -2px;
+        background: hsl(var(--primary));
+        animation: blink 1s steps(2) infinite;
+    }
+}
+
+@keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes blink {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0ms !important;
+        transition-duration: 0ms !important;
+    }
+}
+
+@layer base {
+    [data-debug-wrapper="true"] {
+        display: contents !important;
+    }
+}
