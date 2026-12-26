@@ -19,7 +19,9 @@ services:
   frontend:
     build:
       context: ./frontend
-      args: { REACT_APP_BACKEND_URL: "http://localhost:8080" }
+      args:
+        REACT_APP_BACKEND_URL: ""
+        REACT_APP_DEFAULT_TENANT_SLUG: "default"
     ports: ["8080:80"]
     depends_on: [backend]
 volumes:
