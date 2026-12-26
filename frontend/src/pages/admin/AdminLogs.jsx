@@ -24,9 +24,9 @@ export default function AdminLogs() {
         </div>
       </PageTitle>
       <div className="no-scrollbar flex gap-2 overflow-x-auto" data-testid="logs-stats">
-        {data?.stats?.map((s) => (
-          <button type="button" key={s._id} onClick={() => setTool(s._id)} className="shrink-0 rounded-xl border bg-white px-3 py-2 text-left text-xs hover:border-primary">
-            <p className="font-mono font-semibold">{s._id}</p><p className="text-muted-foreground">{s.calls} calls · {s.errors} errors · {Math.round(s.avg_ms)}ms</p>
+        {["success", "error", "denied"].map((logStatus) => (
+          <button type="button" key={logStatus} onClick={() => setStatus(status === logStatus ? "" : logStatus)} className={`shrink-0 rounded-xl border bg-white px-3 py-2 text-left text-xs hover:border-primary ${status === logStatus ? "border-primary" : ""}`}>
+            <p className="font-mono font-semibold">{logStatus}</p><p className="text-muted-foreground">{data?.stats?.[logStatus] ?? 0} executions</p>
           </button>
         ))}
       </div>
