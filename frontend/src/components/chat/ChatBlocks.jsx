@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,56 @@ import { useCart } from "@/hooks/useCart";
 import { useShell } from "@/context/ShellContext";
 import { BillSummary } from "@/components/cart/BillSummary";
 import { StatusBadge, VegMark } from "@/components/common/Badges";
+import { useRestaurantInfo } from "@/hooks/useRestaurantInfo";
+import { payWithRazorpay, switchToCashAtTable } from "@/lib/razorpay";
+import { UpiPaymentPanel } from "@/components/payments/UpiPaymentPanel";
+import { tenantPath } from "@/lib/tenant";
+
+const TERMINAL_ORDER_STATUSES = ["SERVED", "DELIVERED", "CANCELLED"];
+
+function PlacedOrderStatus({ order }) {
+  const { data: currentOrder = order, isError } = useQuery({
+    queryKey: ["orders", order.order_number],
+    queryFn: async () => (await api.get(`/orders/${order.order_number}`)).data,
+    initialData: order,
+    refetchInterval: (query) => {
+      const current = query.state.data;
+      const orderFinished = TERMINAL_ORDER_STATUSES.includes(current?.status);
+      const paymentFinished = current?.payment_status !== "pending";
+      return orderFinished && paymentFinished ? false : 10000;
+    },
+  });
+  const statusText = {
+    PENDING: "Waiting for the restaurant to confirm your order.",
+    CONFIRMED: "The restaurant confirmed your order.",
+    PREPARING: "The kitchen is preparing your order.",
+    READY: "Your order is ready.",
+    OUT_FOR_DELIVERY: "Your order is on the way.",
+    DELIVERED: "Your order was delivered.",
+    SERVED: "Your order has been served.",
+    CANCELLED: "This order was cancelled.",
+  }[currentOrder.status] || "Your order status is being updated.";
+
+  return (
+    <div className="space-y-3 rounded-xl border bg-white p-3" data-testid="chat-confirmation-placed">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold text-[hsl(var(--veg))]">
+          <CheckCircle2 size={16} /> Order {currentOrder.order_number}
+        </p>
+        <StatusBadge status={currentOrder.status} />
+      </div>
+      <p className="text-sm">{statusText}</p>
+      <p className="text-xs text-muted-foreground">
+        Payment: {currentOrder.payment_status || "pending"} · {inr(currentOrder.total)}
+      </p>
+      {isError && <p role="alert" className="text-xs text-destructive">Could not refresh the order status. The last received status is shown.</p>}
+      {currentOrder.payment_method === "upi_qr"
+        && currentOrder.payment_status !== "paid"
+        && currentOrder.status !== "CANCELLED"
+        && <UpiPaymentPanel orderNumber={currentOrder.order_number} total={currentOrder.total} />}
+    </div>
+  );
+}
 
 function DishCards({ block }) {
   const { addItem } = useCart();
@@ -53,15 +103,43 @@ function CartBlock({ cart }) {
 }
 
 function Confirmation({ block }) {
+  const { data: restaurant } = useRestaurantInfo();
   const qc = useQueryClient();
   const [address, setAddress] = useState(block.delivery_address || "");
   const [phone, setPhone] = useState(block.phone || "");
   const [placed, setPlaced] = useState(null);
+  const [pendingOrder, setPendingOrder] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState(block.dine_in ? "cash_at_table" : "cash_on_delivery");
   const confirm = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post("/orders", { idempotency_key: block.token, delivery_address: address, phone, source: "agent" });
+      if (pendingOrder && paymentMethod === "cash_at_table") {
+        await switchToCashAtTable(pendingOrder.order_number);
+        setPlaced(pendingOrder);
+        setPendingOrder(null);
+        toast.success(`Order ${pendingOrder.order_number} will be paid at the table`);
+        return;
+      }
+      const data = pendingOrder || (await api.post("/orders", {
+        idempotency_key: block.token,
+        delivery_address: block.dine_in ? undefined : address,
+        phone,
+        source: "agent",
+        payment_method: block.dine_in ? paymentMethod : undefined,
+      })).data;
+      if (paymentMethod === "upi_qr" && block.dine_in) {
+        setPlaced(data);
+        qc.invalidateQueries({ queryKey: ["cart"] });
+        qc.invalidateQueries({ queryKey: ["orders"] });
+        toast.success(`Order ${data.order_number} placed. Complete payment using the UPI QR.`);
+        return;
+      }
+      if (paymentMethod === "razorpay" && block.dine_in) {
+        setPendingOrder(data);
+        await payWithRazorpay(data);
+      }
+      setPendingOrder(null);
       setPlaced(data);
       qc.invalidateQueries({ queryKey: ["cart"] });
       qc.invalidateQueries({ queryKey: ["orders"] });
@@ -71,17 +149,32 @@ function Confirmation({ block }) {
   return (
     <div className="space-y-3 rounded-xl border-2 border-primary/30 bg-white p-3" data-testid="chat-order-confirmation">
       <p className="text-sm font-semibold">Review & confirm</p>
-      <CartBlock cart={block.cart} />
-      {placed ? (
-        <Link to={`/orders/${placed.order_number}`} data-testid="chat-confirmation-placed" className="flex items-center gap-2 text-sm font-semibold text-[hsl(var(--veg))]">
-          <CheckCircle2 size={16} /> Placed {placed.order_number} — track it
-        </Link>
-      ) : (
+      {pendingOrder ? <div className="rounded-xl border bg-muted/30 p-3 text-sm">
+        Order {pendingOrder.order_number} is placed; finish payment or switch to paying at the table.
+        <p className="mt-1 font-semibold">{inr(pendingOrder.total)}</p>
+      </div> : <CartBlock cart={block.cart} />}
+      {placed ? <PlacedOrderStatus order={placed} /> : (
         <>
-          <Input data-testid="chat-confirm-address" placeholder="Delivery address" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <Input data-testid="chat-confirm-phone" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          {!block.dine_in && <>
+            <Input data-testid="chat-confirm-address" placeholder="Delivery address" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input data-testid="chat-confirm-phone" placeholder="Phone" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          </>}
+          {block.dine_in && <fieldset className="space-y-2" data-testid="dine-in-payment-options">
+            <legend className="text-sm font-medium">Payment</legend>
+            {[
+              ["cash_at_table", "Pay staff at the table"],
+              ["razorpay", "Pay online with Razorpay"],
+              ...(restaurant?.upi_qr_enabled ? [["upi_qr", "Pay using the hotel's UPI QR"]] : []),
+            ].map(([value, label]) => (
+              <label key={value} className="flex items-center gap-2 rounded-lg border bg-white p-3 text-sm">
+                <input type="radio" name="chat-dine-in-payment" value={value} checked={paymentMethod === value}
+                  onChange={() => setPaymentMethod(value)} />
+                {label}
+              </label>
+            ))}
+          </fieldset>}
           <Button className="w-full rounded-full" data-testid="chat-confirm-order-button" disabled={busy} onClick={confirm}>
-            {busy ? "Placing…" : `Confirm order · ${inr(block.cart.total)}`}
+            {busy ? "Processing…" : pendingOrder && paymentMethod === "cash_at_table" ? "Switch to pay at the table" : `Confirm order · ${inr(pendingOrder?.total ?? block.cart.total)}`}
           </Button>
         </>
       )}
@@ -91,7 +184,7 @@ function Confirmation({ block }) {
 
 function OrderBlock({ order }) {
   return (
-    <Link to={`/orders/${order.order_number}`} data-testid="chat-order-block" className="flex items-center justify-between rounded-xl border bg-white p-3 hover:border-primary transition-colors">
+    <Link to={tenantPath(`/orders/${order.order_number}`)} data-testid="chat-order-block" className="flex items-center justify-between rounded-xl border bg-white p-3 hover:border-primary transition-colors">
       <div><p className="text-sm font-semibold">{order.order_number}</p><p className="text-xs text-muted-foreground tabular">{inr(order.total)}</p></div>
       <StatusBadge status={order.status} />
     </Link>

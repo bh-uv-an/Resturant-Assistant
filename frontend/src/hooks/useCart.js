@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/api";
+import { currentTenantSlug, tenantPath } from "@/lib/tenant";
 import { useAuth } from "@/context/AuthContext";
 
 export function useCart() {
@@ -9,15 +10,16 @@ export function useCart() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const canOrder = !!user && user.role !== "staff";
+  const cartKey = ["cart", currentTenantSlug(), user?.id];
 
   const query = useQuery({
-    queryKey: ["cart"],
+    queryKey: cartKey,
     queryFn: async () => (await api.get("/cart")).data,
     enabled: canOrder,
     staleTime: 5_000,
   });
 
-  const onSuccess = (data) => qc.setQueryData(["cart"], data);
+  const onSuccess = (data) => qc.setQueryData(cartKey, data);
   const onError = (e) => toast.error(errorMessage(e));
 
   const add = useMutation({
@@ -37,7 +39,7 @@ export function useCart() {
   const addItem = (id, quantity = 1, name) => {
     if (!user) {
       toast("Sign in to start your order");
-      navigate("/login");
+      navigate(tenantPath("/login"));
       return;
     }
     add.mutate({ id, quantity }, { onSuccess: (d) => { onSuccess(d); if (name) toast.success(`${name} added`); } });

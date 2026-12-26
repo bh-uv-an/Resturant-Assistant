@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
+import { tenantPath } from "@/lib/tenant";
 
 function AuthShell({ title, subtitle, children }) {
   return (
@@ -34,7 +35,7 @@ function useAuthForm(initial, action) {
     try {
       const user = await action(form);
       toast.success(`Welcome, ${user.name}`);
-      navigate(["admin", "staff"].includes(user.role) ? "/admin" : "/");
+      navigate(tenantPath(["admin", "staff"].includes(user.role) ? "/admin" : "/"));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -55,7 +56,7 @@ export function LoginPage() {
         <div><Label htmlFor="password">Password</Label><Input id="password" type="password" required data-testid="login-password" {...bind("password")} /></div>
         {error && <p className="text-sm text-destructive" data-testid="login-error">{error}</p>}
         <Button type="submit" className="h-11 w-full rounded-full" disabled={busy} data-testid="login-submit">{busy ? "Signing in…" : "Sign in"}</Button>
-        <p className="text-center text-sm text-muted-foreground">New here? <Link to="/register" className="font-medium text-primary" data-testid="go-register">Create an account</Link></p>
+        <p className="text-center text-sm text-muted-foreground">New here? <Link to={tenantPath("/register")} className="font-medium text-primary" data-testid="go-register">Create an account</Link></p>
       </form>
     </AuthShell>
   );
@@ -74,7 +75,7 @@ export function RegisterPage() {
         <div><Label htmlFor="rpass">Password</Label><Input id="rpass" type="password" minLength={8} required data-testid="register-password" {...bind("password")} /></div>
         {error && <p className="text-sm text-destructive" data-testid="register-error">{error}</p>}
         <Button type="submit" className="h-11 w-full rounded-full" disabled={busy} data-testid="register-submit">{busy ? "Creating…" : "Create account"}</Button>
-        <p className="text-center text-sm text-muted-foreground">Have an account? <Link to="/login" className="font-medium text-primary">Sign in</Link></p>
+        <p className="text-center text-sm text-muted-foreground">Have an account? <Link to={tenantPath("/login")} className="font-medium text-primary">Sign in</Link></p>
       </form>
     </AuthShell>
   );

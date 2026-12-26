@@ -32,6 +32,7 @@ const STATUS_STYLES = {
   READY: "bg-violet-100 text-violet-800 border-violet-200",
   OUT_FOR_DELIVERY: "bg-teal-100 text-teal-800 border-teal-200",
   DELIVERED: "bg-emerald-100 text-emerald-800 border-emerald-200",
+  SERVED: "bg-emerald-100 text-emerald-800 border-emerald-200",
   CANCELLED: "bg-stone-200 text-stone-700 border-stone-300",
 };
 

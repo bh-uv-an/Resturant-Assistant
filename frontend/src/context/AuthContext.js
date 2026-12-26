@@ -8,30 +8,38 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
+    let requestId = 0;
+    const restoreUser = async () => {
+      const currentRequest = ++requestId;
+      if (!tokenStore.get()) {
+        setUser(undefined);
+        return;
+      }
+      setUser(null);
+      try {
+        const { data } = await api.get("/auth/me");
+        if (active && currentRequest === requestId) setUser(data);
+      } catch (error) {
+        if (error.response?.status !== 401) {
+          console.error("Failed to restore the authentication session.", error);
+        }
+        if (active && currentRequest === requestId) setUser(undefined);
+      }
+    };
     const handleLogout = () => {
-      tokenStore.clear();
+      requestId += 1;
+      tokenStore.clearActive();
       setUser(undefined);
     };
 
     window.addEventListener("auth:logout", handleLogout);
-    if (!tokenStore.get()) {
-      setUser(undefined);
-    } else {
-      api.get("/auth/me")
-        .then(({ data }) => {
-          if (active) setUser(data);
-        })
-        .catch((error) => {
-          if (error.response?.status !== 401) {
-            console.error("Failed to restore the authentication session.", error);
-          }
-          if (active) setUser(undefined);
-        });
-    }
+    window.addEventListener("auth:session-changed", restoreUser);
+    restoreUser();
 
     return () => {
       active = false;
       window.removeEventListener("auth:logout", handleLogout);
+      window.removeEventListener("auth:session-changed", restoreUser);
     };
   }, []);
 
@@ -39,6 +47,7 @@ export function AuthProvider({ children }) {
     const { data } = await api.post("/auth/login", { email, password });
     tokenStore.set(data.access_token);
     setUser(data.user);
+    window.dispatchEvent(new Event("auth:session-changed"));
     return data.user;
   };
 
@@ -46,6 +55,7 @@ export function AuthProvider({ children }) {
     const { data } = await api.post("/auth/register", details);
     tokenStore.set(data.access_token);
     setUser(data.user);
+    window.dispatchEvent(new Event("auth:session-changed"));
     return data.user;
   };
 

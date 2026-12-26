@@ -5,14 +5,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { useAuth } from "@/context/AuthContext";
 import { useShell } from "@/context/ShellContext";
 import { useCart } from "@/hooks/useCart";
+import { useRestaurantInfo } from "@/hooks/useRestaurantInfo";
 import { inr } from "@/lib/api";
-
-export const RESTAURANT_NAME = "[Your Restaurant Name]";
+import { tenantPath } from "@/lib/tenant";
 
 function UserMenu() {
   const { user, logout, isStaff } = useAuth();
   const navigate = useNavigate();
-  if (!user) return <Button asChild variant="ghost" data-testid="header-login-link"><Link to="/login">Sign in</Link></Button>;
+  if (!user) return <Button asChild variant="ghost" data-testid="header-login-link"><Link to={tenantPath("/login")}>Sign in</Link></Button>;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -21,9 +21,9 @@ function UserMenu() {
       <DropdownMenuContent align="end" className="w-52">
         <DropdownMenuLabel className="truncate">{user.name}<p className="text-xs font-normal text-muted-foreground">{user.email}</p></DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuItem data-testid="menu-orders" onClick={() => navigate("/orders")}><Receipt size={15} className="mr-2" />My orders</DropdownMenuItem>
-        {isStaff && <DropdownMenuItem data-testid="menu-admin" onClick={() => navigate("/admin")}><LayoutDashboard size={15} className="mr-2" />Admin dashboard</DropdownMenuItem>}
-        <DropdownMenuItem data-testid="menu-logout" onClick={() => { logout(); navigate("/"); }}><LogOut size={15} className="mr-2" />Sign out</DropdownMenuItem>
+        <DropdownMenuItem data-testid="menu-orders" onClick={() => navigate(tenantPath("/orders"))}><Receipt size={15} className="mr-2" />My orders</DropdownMenuItem>
+        {isStaff && <DropdownMenuItem data-testid="menu-admin" onClick={() => navigate(tenantPath("/admin"))}><LayoutDashboard size={15} className="mr-2" />Admin dashboard</DropdownMenuItem>}
+        <DropdownMenuItem data-testid="menu-logout" onClick={() => { logout(); navigate(tenantPath("/")); }}><LogOut size={15} className="mr-2" />Sign out</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -32,14 +32,15 @@ function UserMenu() {
 export function SiteHeader() {
   const { setCartOpen, setChatOpen } = useShell();
   const { cart, canOrder } = useCart();
+  const { data: restaurant } = useRestaurantInfo();
   const count = cart?.item_count || 0;
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6">
-        <Link to="/" className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl" data-testid="header-brand">{RESTAURANT_NAME}</Link>
+        <Link to={tenantPath("/")} className="min-w-0 truncate font-display text-lg font-semibold sm:text-xl" data-testid="header-brand">{restaurant?.name || "Restaurant"}</Link>
         <nav className="ml-6 hidden gap-5 text-sm font-medium text-muted-foreground md:flex">
-          <NavLink to="/" end className={({ isActive }) => (isActive ? "text-foreground" : "hover:text-foreground")}>Menu</NavLink>
-          <NavLink to="/orders" data-testid="nav-orders" className={({ isActive }) => (isActive ? "text-foreground" : "hover:text-foreground")}>Orders</NavLink>
+          <NavLink to={tenantPath("/")} end className={({ isActive }) => (isActive ? "text-foreground" : "hover:text-foreground")}>Menu</NavLink>
+          <NavLink to={tenantPath("/orders")} data-testid="nav-orders" className={({ isActive }) => (isActive ? "text-foreground" : "hover:text-foreground")}>Orders</NavLink>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           <Button variant="outline" className="rounded-full border-primary/40 text-primary hover:bg-primary hover:text-white" data-testid="header-ai-button" onClick={() => setChatOpen(true)}>

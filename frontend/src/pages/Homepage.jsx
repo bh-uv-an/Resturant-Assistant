@@ -7,12 +7,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
 import { useShell } from "@/context/ShellContext";
 import { DishCard } from "@/components/menu/DishCard";
-import { RESTAURANT_NAME } from "@/components/layout/SiteHeader";
+import { useRestaurantInfo } from "@/hooks/useRestaurantInfo";
 
 function Hero() {
   const { askAI } = useShell();
   const [q, setQ] = useState("");
-  const { data: info } = useQuery({ queryKey: ["restaurant"], queryFn: async () => (await api.get("/restaurant")).data });
+  const { data: info } = useRestaurantInfo();
   return (
     <section className="grain relative overflow-hidden border-b">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.1fr_1fr] md:py-20">
@@ -25,7 +25,7 @@ function Hero() {
             Slow-cooked Indian classics, <em className="text-primary">ordered by conversation.</em>
           </h1>
           <p className="mt-5 max-w-lg text-base text-muted-foreground md:text-lg">
-            Browse the menu or tell our AI waiter what you feel like. It knows every ingredient, allergen and spice level in {RESTAURANT_NAME}'s kitchen.
+            Browse the menu or tell our AI waiter what you feel like. It knows every ingredient, allergen and spice level in {info?.name || "our"} kitchen.
           </p>
           <form className="mt-8 flex max-w-lg items-center gap-2 rounded-full border bg-white p-1.5 pl-5 shadow-sm focus-within:border-primary transition-colors"
             onSubmit={(e) => { e.preventDefault(); askAI(q || "What do you recommend today?"); setQ(""); }}>

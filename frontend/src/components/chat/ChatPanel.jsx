@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useShell } from "@/context/ShellContext";
 import { useChat } from "@/hooks/useChat";
 import { ChatBlock } from "@/components/chat/ChatBlocks";
+import { tenantPath } from "@/lib/tenant";
 
 const SUGGESTIONS = ["Show me the full menu", "Mild vegetarian dishes under ₹350", "Does Chicken Dum Biryani contain dairy?",
   "Recommend dishes without peanuts", "Paneer Butter Masala vs Palak Paneer", "What offers do you have?"];
@@ -132,7 +133,7 @@ export function ChatPanel() {
             <div className="space-y-3">
               <SheetTitle className="font-display text-2xl">Meet your AI waiter</SheetTitle>
               <SheetDescription>Sign in to chat, get recommendations and order conversationally.</SheetDescription>
-              <Button asChild className="rounded-full" data-testid="chat-signin"><Link to="/login" onClick={() => setChatOpen(false)}>Sign in</Link></Button>
+              <Button asChild className="rounded-full" data-testid="chat-signin"><Link to={tenantPath("/login")} onClick={() => setChatOpen(false)}>Sign in</Link></Button>
             </div>
           </div>
         )}
