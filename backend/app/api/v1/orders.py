@@ -17,7 +17,7 @@ async def place_order(body: PlaceOrderRequest, response: Response, user: User = 
     if body.source == "agent":
         await _verify_agent_confirmation(user, body.idempotency_key)
     order, created = await order_service.place_order(user, body.idempotency_key, body.delivery_address, body.phone,
-                                                     body.notes, body.source)
+                                                     body.notes, body.source, body.payment_method)
     if not created:
         response.status_code = 200
     if body.source == "agent":

@@ -19,9 +19,10 @@ def order_block(order: dict) -> dict:
     return {"type": "order", "order": {k: order.get(k) for k in keys}}
 
 
-def confirmation_block(cart: dict, token: str, address: str | None, phone: str | None) -> dict:
+def confirmation_block(cart: dict, token: str, address: str | None, phone: str | None,
+                       dine_in: bool = False) -> dict:
     return {"type": "order_confirmation", "token": token, "cart": cart_block(cart)["cart"],
-            "delivery_address": address, "phone": phone}
+            "delivery_address": address, "phone": phone, "dine_in": dine_in}
 
 
 def orders_list_block(orders: list[dict]) -> dict:

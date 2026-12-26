@@ -6,6 +6,7 @@ import jwt
 from anyio import to_thread
 
 from app.core.config import settings
+from app.core.tenant_context import current_tenant
 
 JWT_ALGORITHM = "HS256"
 
@@ -18,7 +19,8 @@ ROLE_PERMISSIONS: dict[str, set[str]] = {
     ROLE_CUSTOMER: {"menu:read", "cart:write", "orders:own", "chat:use"},
     ROLE_STAFF: {"menu:read", "chat:use", "orders:manage", "menu:availability", "reports:view"},
     ROLE_ADMIN: {"menu:read", "cart:write", "orders:own", "chat:use", "orders:manage",
-                 "menu:availability", "menu:manage", "reports:view", "logs:view"},
+                     "menu:availability", "menu:manage", "reports:view", "logs:view", "tables:manage",
+                     "tenant:manage"},
 }
 
 
@@ -51,6 +53,28 @@ def create_access_token(user_id: str, role: str) -> str:
         "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
         "jti": uuid.uuid4().hex,
     }
+    tenant = current_tenant()
+    if tenant:
+        payload["tenant_id"] = tenant.id
+    return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
+
+
+def create_guest_access_token(guest_id: str, table_id: str, table_version: int) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": guest_id,
+        "role": ROLE_CUSTOMER,
+        "type": "access",
+        "guest": True,
+        "table_id": table_id,
+        "table_version": table_version,
+        "iat": now,
+        "exp": now + timedelta(hours=6),
+        "jti": uuid.uuid4().hex,
+    }
+    tenant = current_tenant()
+    if tenant:
+        payload["tenant_id"] = tenant.id
     return jwt.encode(payload, settings.jwt_secret, algorithm=JWT_ALGORITHM)
 
 

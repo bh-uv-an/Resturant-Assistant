@@ -15,13 +15,13 @@ ADMIN = {"admin"}
 
 
 class AllOrdersArgs(BaseModel):
-    status: Literal["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"] | None = None
+    status: Literal["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "SERVED", "CANCELLED"] | None = None
     limit: int = Field(10, ge=1, le=50)
 
 
 class StatusArgs(BaseModel):
     order_number: str
-    new_status: Literal["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+    new_status: Literal["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "SERVED", "CANCELLED"]
     note: str = Field("", max_length=200)
 
 

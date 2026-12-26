@@ -68,6 +68,55 @@ async def update_payment_status(order_id: str, status: str) -> None:
     await get_db().payments.update_one({"order_id": order_id}, {"$set": {"status": status, "updated_at": utcnow()}})
 
 
+async def payment_for_order(order_id: str) -> Payment | None:
+    return Payment.from_mongo(await get_db().payments.find_one({"order_id": order_id}))
+
+
+async def payment_by_gateway_order(gateway_order_id: str) -> Payment | None:
+    return Payment.from_mongo(await get_db().payments.find_one({"gateway_order_id": gateway_order_id}))
+
+
+async def set_gateway_order(order_id: str, gateway_order_id: str) -> None:
+    await get_db().payments.update_one(
+        {"order_id": order_id},
+        {"$set": {"gateway_order_id": gateway_order_id, "updated_at": utcnow()}})
+
+
+async def mark_payment_paid(order_id: str, gateway_order_id: str, gateway_payment_id: str) -> bool:
+    now = utcnow()
+    order_result = await get_db().orders.update_one(
+        {"_id": oid(order_id), "payment_method": "razorpay", "payment_status": {"$ne": "paid"}},
+        {"$set": {"payment_status": "paid", "updated_at": now}})
+    if order_result.modified_count != 1:
+        return False
+    payment_result = await get_db().payments.update_one(
+        {"order_id": order_id, "gateway_order_id": gateway_order_id, "method": "razorpay"},
+        {"$set": {"status": "paid", "gateway_payment_id": gateway_payment_id, "updated_at": now}})
+    return payment_result.modified_count == 1
+
+
+async def update_order_payment_status(order_id: str, status: str) -> None:
+    await get_db().orders.update_one(
+        {"_id": oid(order_id)}, {"$set": {"payment_status": status, "updated_at": utcnow()}})
+
+
+async def switch_to_cash_at_table(order_id: str) -> bool:
+    now = utcnow()
+    result = await get_db().orders.update_one(
+        {"_id": oid(order_id), "fulfillment_type": "dine_in", "payment_method": "razorpay",
+         "payment_status": {"$ne": "paid"}, "status": {"$in": ["PENDING", "CONFIRMED"]}},
+        {"$set": {"payment_method": "cash_at_table", "updated_at": now}})
+    if result.modified_count != 1:
+        return False
+    payment_result = await get_db().payments.update_one(
+        {"order_id": order_id, "method": "razorpay", "status": {"$ne": "paid"}},
+        {"$set": {"method": "cash_at_table", "provider": "manual", "status": "pending", "updated_at": now},
+         "$unset": {"gateway_order_id": "", "gateway_payment_id": ""}})
+    if payment_result.modified_count != 1:
+        raise RuntimeError("Payment record was not switched to payment at the table")
+    return True
+
+
 async def aggregate(pipeline: list[dict]) -> list[dict]:
     return await get_db().orders.aggregate(pipeline).to_list(None)
 

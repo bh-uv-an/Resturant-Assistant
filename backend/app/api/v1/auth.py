@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, Request
 
 from app.core.config import settings
 from app.core.deps import get_current_user
+from app.core.error import ForbiddenError
 from app.core.rate_limit import client_identity, rate_limit
 from app.models.documents import User
 from app.repositories import users as users_repo
@@ -29,6 +30,8 @@ async def me(user: User = Depends(get_current_user)):
 
 @router.patch("/me", summary="Update own profile")
 async def update_me(body: ProfileUpdate, user: User = Depends(get_current_user)):
+    if user.is_guest:
+        raise ForbiddenError("Guest sessions do not have customer profiles")
     fields = body.model_dump(exclude_none=True)
     if fields:
         await users_repo.update_profile(user.id, fields)

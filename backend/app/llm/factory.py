@@ -50,6 +50,7 @@ def create_chat_model(name: str | None = None) -> BaseChatModel:
                 model=model_name,
                 api_key=settings.openai_api_key,
                 temperature=0.3,
+                reasoning_effort="none",
                 timeout=timeout,
                 max_retries=retries,
             )

@@ -15,15 +15,16 @@ def _to_str(value: Any) -> Any:
 
 PyObjectId = Annotated[str, BeforeValidator(_to_str)]
 
-OrderStatus = Literal["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
-ORDER_STATUSES = ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+OrderStatus = Literal["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "SERVED", "CANCELLED"]
+ORDER_STATUSES = ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "SERVED", "CANCELLED"]
 ORDER_TRANSITIONS: dict[str, set[str]] = {
     "PENDING": {"CONFIRMED", "CANCELLED"},
     "CONFIRMED": {"PREPARING", "CANCELLED"},
     "PREPARING": {"READY", "CANCELLED"},
-    "READY": {"OUT_FOR_DELIVERY", "DELIVERED"},
+    "READY": {"OUT_FOR_DELIVERY", "DELIVERED", "SERVED"},
     "OUT_FOR_DELIVERY": {"DELIVERED"},
     "DELIVERED": set(),
+    "SERVED": set(),
     "CANCELLED": set(),
 }
 CUSTOMER_CANCELLABLE = {"PENDING", "CONFIRMED"}
@@ -66,9 +67,21 @@ class User(BaseDocument):
     default_address: Optional[str] = None
     is_active: bool = True
     deleted_at: Optional[datetime] = None
+    is_guest: bool = False
+    dine_in_table_id: Optional[str] = None
+    dine_in_table_number: Optional[str] = None
 
     def public(self) -> dict:
-        return self.to_api(exclude={"password_hash", "deleted_at"})
+        data = self.to_api(exclude={"password_hash", "deleted_at"})
+        if self.is_guest:
+            data.pop("email", None)
+        return data
+
+
+class RestaurantTable(BaseDocument):
+    table_number: str
+    qr_version: int = 1
+    is_active: bool = True
 
 
 class Category(BaseDocument):
@@ -162,12 +175,15 @@ class Order(BaseDocument):
     total: float
     currency: str = "INR"
     coupon_code: Optional[str] = None
+    fulfillment_type: Literal["delivery", "dine_in"] = "delivery"
+    table_id: Optional[str] = None
+    table_number: Optional[str] = None
     status: OrderStatus = "PENDING"
     status_history: list[StatusEvent] = []
     source: Literal["web", "agent"] = "web"
     idempotency_key: str
-    delivery_address: str
-    phone: str
+    delivery_address: str = ""
+    phone: str = ""
     notes: str = ""
     payment_method: str = "cash_on_delivery"
     payment_status: str = "pending"
@@ -182,6 +198,17 @@ class Payment(BaseDocument):
     currency: str = "INR"
     method: str = "cash_on_delivery"
     status: str = "pending"
+    provider: str = "manual"
+    gateway_order_id: Optional[str] = None
+    gateway_payment_id: Optional[str] = None
+
+    def to_mongo(self) -> dict:
+        data = super().to_mongo()
+        if self.gateway_order_id is None:
+            data.pop("gateway_order_id")
+        if self.gateway_payment_id is None:
+            data.pop("gateway_payment_id")
+        return data
 
 
 class Coupon(BaseDocument):

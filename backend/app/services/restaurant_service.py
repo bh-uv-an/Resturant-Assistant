@@ -6,15 +6,19 @@ from zoneinfo import ZoneInfo
 from app.core.config import settings
 from app.repositories import orders as orders_repo
 from app.repositories import store as store_repo
+from app.services import tenant_service
 
 IST = ZoneInfo("Asia/Kolkata")
 
 
 async def restaurant_info() -> dict:
     s = await store_repo.get_restaurant_settings()
-    return {"name": settings.restaurant_name, "about": s.get("about", ""), "address": s.get("address"),
-            "phone": s.get("phone"), "kitchen_notes": s.get("kitchen_notes", ""), "currency": settings.currency,
-            "tax_rate_percent": settings.tax_rate_percent, **(await business_hours())}
+    return {"name": s.get("name", settings.restaurant_name), "about": s.get("about", ""), "address": s.get("address"),
+            "phone": s.get("phone"), "kitchen_notes": s.get("kitchen_notes", ""),
+            "currency": s.get("currency", settings.currency),
+            "tax_rate_percent": s.get("tax_rate_percent", settings.tax_rate_percent),
+            "upi_qr_enabled": await tenant_service.has_upi_qr(),
+            **(await business_hours())}
 
 
 async def business_hours() -> dict:
@@ -29,7 +33,8 @@ async def business_hours() -> dict:
 async def delivery_info() -> dict:
     s = await store_repo.get_restaurant_settings()
     d = s.get("delivery", {})
-    return {**d, "delivery_fee": settings.delivery_fee, "free_delivery_above": settings.free_delivery_threshold,
+    return {**d, "delivery_fee": s.get("delivery_fee", settings.delivery_fee),
+            "free_delivery_above": s.get("free_delivery_threshold", settings.free_delivery_threshold),
             "payment_methods": ["Cash on delivery"]}
 
 

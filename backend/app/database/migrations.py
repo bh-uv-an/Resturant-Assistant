@@ -16,6 +16,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "users": [IndexModel([("email", ASCENDING)], unique=True, name="email_unique"),
               IndexModel([("role", ASCENDING)], name="role")],
     "roles": [IndexModel([("name", ASCENDING)], unique=True, name="name_unique")],
+    "tables": [IndexModel([("table_number", ASCENDING)], unique=True, name="table_number_unique")],
     "categories": [IndexModel([("slug", ASCENDING)], unique=True, name="slug_unique"),
                    IndexModel([("sort_order", ASCENDING)], name="sort")],
     "menu_items": [IndexModel([("slug", ASCENDING)], unique=True, name="slug_unique"),
@@ -28,7 +29,9 @@ INDEXES: dict[str, list[IndexModel]] = {
                IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user_created"),
                IndexModel([("status", ASCENDING), ("created_at", DESCENDING)], name="status_created"),
                IndexModel([("created_at", DESCENDING)], name="created")],
-    "payments": [IndexModel([("order_id", ASCENDING)], unique=True, name="order_unique")],
+    "payments": [IndexModel([("order_id", ASCENDING)], unique=True, name="order_unique"),
+                 IndexModel([("gateway_order_id", ASCENDING)], unique=True, sparse=True,
+                            name="gateway_order_unique")],
     "coupons": [IndexModel([("code", ASCENDING)], unique=True, name="code_unique")],
     "chat_sessions": [IndexModel([("user_id", ASCENDING), ("last_message_at", DESCENDING)], name="user_recent")],
     "chat_messages": [IndexModel([("session_id", ASCENDING), ("created_at", ASCENDING)], name="session_created")],
@@ -79,6 +82,7 @@ MIGRATIONS = [
     (1, "create_indexes", ensure_indexes),
     (2, "seed_roles", _seed_roles),
     (3, "seed_sample_menu", _seed_menu),
+    (4, "table_indexes", ensure_indexes),
 ]
 
 

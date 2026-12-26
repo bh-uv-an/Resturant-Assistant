@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
@@ -15,6 +16,25 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+
+
+class PlatformLoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+class PlatformTenantUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=120)
+    is_active: bool | None = None
+    plan: Literal["starter", "growth", "enterprise"] | None = None
+    subscription_status: Literal["trial", "active", "past_due", "cancelled"] | None = None
+    subscription_ends_at: datetime | None = None
+
+
+class TenantAdminReset(BaseModel):
+    email: EmailStr
+    name: str = Field(min_length=1, max_length=80)
+    password: str = Field(min_length=12, max_length=128)
 
 
 class ProfileUpdate(BaseModel):
@@ -43,6 +63,47 @@ class PlaceOrderRequest(BaseModel):
     phone: str | None = Field(None, max_length=20)
     notes: str = Field("", max_length=300)
     source: Literal["web", "agent"] = "web"
+    payment_method: Literal["cash_on_delivery", "cash_at_table", "razorpay", "upi_qr"] | None = None
+
+
+class GuestSessionRequest(BaseModel):
+    qr_token: str = Field(min_length=10, max_length=256)
+
+
+class TenantCreate(BaseModel):
+    slug: str = Field(min_length=1, max_length=63)
+    name: str = Field(min_length=1, max_length=120)
+    admin_email: EmailStr
+    admin_password: str = Field(min_length=12, max_length=128)
+    admin_name: str = Field(min_length=1, max_length=80)
+
+
+class TenantSettingsUpdate(BaseModel):
+    name: str | None = Field(None, min_length=1, max_length=120)
+    tax_rate_percent: float | None = Field(None, ge=0, le=100)
+    delivery_fee: float | None = Field(None, ge=0, le=10000)
+    free_delivery_threshold: float | None = Field(None, ge=0, le=100000)
+
+
+class RazorpayCredentialsUpdate(BaseModel):
+    key_id: str = Field(min_length=1, max_length=100)
+    key_secret: str = Field(min_length=1, max_length=200)
+    webhook_secret: str = Field(min_length=1, max_length=200)
+
+
+class TableCreate(BaseModel):
+    table_number: str = Field(min_length=1, max_length=30)
+
+
+class TableActiveUpdate(BaseModel):
+    is_active: bool
+
+
+class RazorpayVerifyRequest(BaseModel):
+    order_number: str = Field(min_length=1, max_length=30)
+    razorpay_order_id: str = Field(min_length=1, max_length=100)
+    razorpay_payment_id: str = Field(min_length=1, max_length=100)
+    razorpay_signature: str = Field(min_length=1, max_length=256)
 
 
 class CancelRequest(BaseModel):
@@ -50,7 +111,7 @@ class CancelRequest(BaseModel):
 
 
 class StatusUpdate(BaseModel):
-    status: Literal["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "CANCELLED"]
+    status: Literal["CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED", "SERVED", "CANCELLED"]
     note: str = Field("", max_length=200)
 
 
